@@ -23,10 +23,14 @@ def get_prices():
 
     ton_usd = ton_data["the-open-network"]["usd"]
 
-    exchange = requests.get(
-        "https://apiv2.nobitex.ir/v3/orderbook/USDTIRT",
-        timeout=20
-    ).json()
+    response = requests.get(
+    "https://apiv2.nobitex.ir/v3/orderbook/USDTIRT",
+    headers={"User-Agent": "Mozilla/5.0"},
+    timeout=20
+)
+
+response.raise_for_status()
+exchange = response.json()
 
     usdt_toman = float(exchange["bids"][0][0]) / 10
     ton_toman = ton_usd * usdt_toman

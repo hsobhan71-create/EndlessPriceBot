@@ -8,8 +8,6 @@ from zoneinfo import ZoneInfo
 TOKEN = os.environ["BOT_TOKEN"]
 CHANNEL = "@Endlesstonprice"
 
-BASE_URL = "https://api.telegram.org"
-
 def get_prices():
     ton_response = requests.get(
         "https://api.coingecko.com/api/v3/simple/price",
@@ -17,7 +15,6 @@ def get_prices():
             "ids": "the-open-network,tether",
             "vs_currencies": "usd"
         },
-        headers={"User-Agent": "EndlessPriceBot/1.0"},
         timeout=30
     )
 
@@ -28,28 +25,31 @@ def get_prices():
     usdt_usd = float(data["tether"]["usd"])
 
     response = requests.get(
-        "https://apiv2.nobitex.ir/v3/orderbook/USDTIRT",
-        headers={"User-Agent": "Mozilla/5.0"},
+        "https://api.wallex.ir/v1/depth",
+        params={"symbol": "USDTTMN"},
         timeout=30
     )
 
     response.raise_for_status()
     exchange = response.json()
 
-    usdt_toman = float(exchange["bids"][0][0]) / 10
+    usdt_toman = float(
+        exchange["result"]["bid"][0]["price"]
+    )
+
     ton_toman = ton_usd * usdt_toman
 
     return ton_usd, ton_toman, usdt_usd, usdt_toman
 
 
-def send_message(text):
-    url = f"{BASE_URL}/bot{TOKEN}/sendMessage"
+def send_message(message):
+    url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
 
     response = requests.post(
         url,
         data={
             "chat_id": CHANNEL,
-            "text": text
+            "text": message
         },
         timeout=30
     )
@@ -59,7 +59,7 @@ def send_message(text):
     result = response.json()
 
     if not result.get("ok"):
-        raise RuntimeError("Telegram could not send the message")
+        raise RuntimeError("Telegram message failed")
 
 
 def main():

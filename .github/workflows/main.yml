@@ -1,4 +1,4 @@
-name: Update crypto prices
+name: TON Auto Price
 
 on:
   schedule:

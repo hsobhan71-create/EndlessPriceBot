@@ -1,28 +1,43 @@
+import os
+import requests
 
-name: Update TON price
+TOKEN = os.environ["BOT_TOKEN"]
+CHANNEL = "@Endlesstonprice"
 
-on:
-  schedule:
-    - cron: "*/5 * * * *"
-  workflow_dispatch:
+def main():
+    ton = requests.get(
+        "https://api.coingecko.com/api/v3/simple/price",
+        params={
+            "ids": "the-open-network",
+            "vs_currencies": "usd"
+        },
+        timeout=30
+    )
+    ton.raise_for_status()
+    ton_usd = ton.json()["the-open-network"]["usd"]
 
-jobs:
-  update:
-    runs-on: ubuntu-latest
+    exchange = requests.get(
+        "https://api.wallex.ir/v1/depth",
+        params={"symbol": "USDTTMN"},
+        timeout=30
+    )
+    exchange.raise_for_status()
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+    usdt_toman = float(
+        exchange.json()["result"]["bid"][0]["price"]
+    )
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
+    price = round(ton_usd * usdt_toman)
 
-      - name: Install requests
-        run: pip install requests
+    response = requests.post(
+        f"https://api.telegram.org/bot{TOKEN}/sendMessage",
+        data={
+            "chat_id": CHANNEL,
+            "text": f"{price:,} T"
+        },
+        timeout=30
+    )
+    response.raise_for_status()
 
-      - name: Send TON price
-        env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-        run: python main.py
+if __name__ == "__main__":
+    main()

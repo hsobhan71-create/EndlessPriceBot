@@ -1,4 +1,4 @@
-name: TON Auto Price
+name: TON Price Bot
 
 on:
   schedule:
@@ -6,15 +6,22 @@ on:
   workflow_dispatch:
 
 jobs:
-  update:
+  send-price:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - run: pip install requests
-      - name: Send prices
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Run bot
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-        run: python main.py
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+        run: python bot.py
